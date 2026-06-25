@@ -1,0 +1,33 @@
+version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/go:1.26
+      - image: cimg/postgres:16.4
+        environment:
+          POSTGRES_USER: steven
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: food-server-test
+
+    working_directory: ~/usr/src/app
+
+    steps:
+      - checkout
+      - run:
+          name: Fetch dependencies
+          command: go mod download
+      - run:
+          name: Waiting for Postgres to be ready
+          command: dockerize -wait tcp://localhost:5432 -timeout 1m
+      - run:
+          name: Run unit tests
+          environment:
+            FORUM_DB_URL: "postgres://steven:password@localhost:5432/food-server-test?sslmode=disable"
+          command: go test -v ./...
+
+workflows:
+  version: 2
+  build-workflow:
+    jobs:
+      - build
